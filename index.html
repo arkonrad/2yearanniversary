@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Through the Wormhole</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap');
+
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --accent: #60c8ff;
+      --accent2: #a87fff;
+      --glow: rgba(96, 200, 255, 0.35);
+      --bg: #000;
+      --text: #e8f4ff;
+      --muted: rgba(200, 230, 255, 0.45);
+    }
+
+    html, body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Syne', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ─── SLIDE SYSTEM ─────────────────────────────────── */
+    .slide { display: none; min-height: 100vh; }
+    .slide:not(.hidden) { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .hidden { display: none !important; }
+
+    /* ─── SLIDE: WORMHOLE ──────────────────────────────── */
+    #slide-wormhole {
+      position: relative;
+      background: #000;
+      overflow: hidden;
+    }
+
+    #starCanvas, #tunnelCanvas {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    #lensRing {
+      position: absolute;
+      top: 50%; left: 50%;
+      width: 180px; height: 180px;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      border: 2px solid transparent;
+      pointer-events: none;
+      transition: border-color 0.3s;
+      z-index: 3;
+    }
+
+    .flying-img {
+      position: absolute;
+      top: 50%; left: 50%;
+      max-width: 160px;
+      max-height: 160px;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      border-radius: 6px;
+      pointer-events: none;
+      transform-origin: center center;
+      z-index: 4;
+    }
+
+    #enterBtn {
+      position: relative;
+      z-index: 10;
+      background: transparent;
+      border: 1px solid rgba(96, 200, 255, 0.5);
+      color: var(--accent);
+      font-family: 'Space Mono', monospace;
+      font-size: 13px;
+      letter-spacing: 4px;
+      padding: 14px 36px;
+      border-radius: 40px;
+      cursor: pointer;
+      text-transform: uppercase;
+      transition: background 0.3s, box-shadow 0.3s, transform 0.15s;
+    }
+    #enterBtn:hover {
+      background: rgba(96, 200, 255, 0.1);
+      box-shadow: 0 0 24px var(--glow);
+      transform: scale(1.05);
+    }
+
+    #wormhole-label {
+      position: relative; z-index: 10;
+      font-size: 11px;
+      letter-spacing: 6px;
+      color: var(--muted);
+      font-family: 'Space Mono', monospace;
+      margin-bottom: 24px;
+      text-transform: uppercase;
+      transition: opacity 0.8s ease;
+    }
+
+    /* ─── SKIP BUTTON ──────────────────────────────────── */
+    #skip-btn {
+      position: absolute;
+      bottom: 28px;
+      right: 28px;
+      z-index: 25;
+      background: rgba(0,0,0,0.5);
+      border: 1px solid rgba(96,200,255,0.25);
+      color: rgba(96,200,255,0.55);
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 2px;
+      padding: 8px 18px;
+      border-radius: 20px;
+      cursor: pointer;
+      text-transform: uppercase;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.5s, background 0.2s, color 0.2s;
+    }
+    #skip-btn.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    #skip-btn:hover {
+      background: rgba(96,200,255,0.1);
+      color: var(--accent);
+    }
+
+    /* ─── FADE OVERLAY ─────────────────────────────── */
+    #fade-overlay {
+      position: absolute;
+      inset: 0;
+      background: #000;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 15;
+      transition: opacity 2.2s ease;
+    }
+    #fade-overlay.fading { opacity: 1; }
+
+    /* ─── TEXTBOX ──────────────────────────────────── */
+    #textbox {
+      position: absolute;
+      z-index: 20;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+      opacity: 0;
+      transition: opacity 1.2s ease;
+      pointer-events: none;
+      padding: 2rem;
+      max-width: 600px;
+      width: 90%;
+    }
+    #textbox.visible { pointer-events: auto; }
+    #textbox h1 {
+      font-size: clamp(2rem, 5vw, 3.5rem);
+      font-weight: 800;
+      line-height: 1.1;
+      margin-bottom: 1rem;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    #textbox p {
+      color: var(--muted);
+      line-height: 1.7;
+      margin-bottom: 2rem;
+      font-family: 'Space Mono', monospace;
+      font-size: 13px;
+    }
+    #continue-to-quiz {
+      background: transparent;
+      border: 1px solid rgba(96,200,255,0.5);
+      color: var(--accent);
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      letter-spacing: 3px;
+      padding: 12px 28px;
+      border-radius: 30px;
+      cursor: pointer;
+      text-transform: uppercase;
+      transition: background 0.3s, box-shadow 0.3s;
+    }
+    #continue-to-quiz:hover {
+      background: rgba(96,200,255,0.1);
+      box-shadow: 0 0 20px var(--glow);
+    }
+
+    /* ─── SLIDE: QUIZ ──────────────────────────────── */
+    #slide-quiz {
+      padding: 2rem 1rem;
+      max-width: 700px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    /* Question transition wrapper */
+    #quiz-inner {
+      width: 100%;
+      position: relative;
+      overflow: hidden;
+    }
+    .quiz-card {
+      width: 100%;
+    }
+    .quiz-card.slide-out-left {
+      animation: slideOutLeft 0.35s ease-in forwards;
+    }
+    .quiz-card.slide-in-right {
+      animation: slideInRight 0.35s ease-out forwards;
+    }
+    @keyframes slideOutLeft {
+      from { transform: translateX(0); opacity: 1; }
+      to   { transform: translateX(-60px); opacity: 0; }
+    }
+    @keyframes slideInRight {
+      from { transform: translateX(60px); opacity: 0; }
+      to   { transform: translateX(0); opacity: 1; }
+    }
+
+    .quiz-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.5rem;
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      letter-spacing: 2px;
+      color: var(--muted);
+    }
+    .quiz-progress { display: flex; gap: 6px; }
+    .progress-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      border: 1px solid rgba(96,200,255,0.3);
+      transition: background 0.3s;
+    }
+    .progress-dot.done   { background: var(--accent);  border-color: var(--accent); }
+    .progress-dot.active { background: var(--accent2); border-color: var(--accent2); }
+
+    .quiz-image-wrap {
+      width: 100%;
+      height: 300px;
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 1.5rem;
+      border: 1px solid rgba(96,200,255,0.12);
+      background: #000;
+      position: relative;
+    }
+    #quiz-image-before,
+    #quiz-image-after {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      transition: opacity 0.65s ease;
+    }
+    #quiz-image-after { opacity: 0; }
+    #quiz-image-before { opacity: 1; }
+    .quiz-image-wrap.revealed #quiz-image-after  { opacity: 1; }
+    .quiz-image-wrap.revealed #quiz-image-before { opacity: 0; }
+
+    #question-text {
+      font-size: 1.15rem;
+      font-weight: 700;
+      line-height: 1.5;
+      margin-bottom: 1.25rem;
+      color: var(--text);
+    }
+
+    #options-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 1rem;
+    }
+    @media (max-width: 480px) {
+      #options-grid { grid-template-columns: 1fr; }
+    }
+
+    .option-btn {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(96,200,255,0.2);
+      color: var(--text);
+      font-family: 'Syne', sans-serif;
+      font-size: 0.9rem;
+      padding: 12px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.2s, border-color 0.2s, transform 0.1s;
+    }
+    .option-btn:hover:not(.disabled) {
+      background: rgba(96,200,255,0.08);
+      border-color: rgba(96,200,255,0.5);
+      transform: translateY(-1px);
+    }
+    .option-btn.disabled { cursor: default; }
+    .option-btn.correct  { background: rgba(0,200,80,0.15);  border-color: #0f0; color: #6fff9e; }
+    .option-btn.incorrect{ background: rgba(255,40,40,0.12); border-color: #f44; color: #ff9090; }
+    .option-btn.revealed-correct { background: rgba(0,200,80,0.08); border-color: rgba(0,255,80,0.4); color: #6fff9e; }
+
+    #answer-feedback {
+      border: 1px solid;
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin-bottom: 1rem;
+      font-family: 'Space Mono', monospace;
+      font-size: 13px;
+      line-height: 1.6;
+      background: rgba(0,0,0,0.3);
+    }
+
+    #next-question, #continue-to-final {
+      width: 100%;
+      background: transparent;
+      border: 1px solid rgba(96,200,255,0.4);
+      color: var(--accent);
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      letter-spacing: 2px;
+      padding: 13px;
+      border-radius: 10px;
+      cursor: pointer;
+      text-transform: uppercase;
+      transition: background 0.2s, box-shadow 0.2s;
+    }
+    #next-question:hover, #continue-to-final:hover {
+      background: rgba(96,200,255,0.1);
+      box-shadow: 0 0 16px var(--glow);
+    }
+
+    /* ─── SLIDE: RESULTS ───────────────────────────── */
+    #slide-results {
+      text-align: center;
+      padding: 3rem 2rem;
+      max-width: 500px;
+      margin: 0 auto;
+    }
+    #slide-results h2 {
+      font-size: clamp(1.8rem, 4vw, 3rem);
+      font-weight: 800;
+      margin-bottom: 0.5rem;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .score-display {
+      font-size: 5rem;
+      font-weight: 800;
+      color: var(--accent);
+      margin: 1rem 0;
+      font-family: 'Space Mono', monospace;
+    }
+    .score-display span { color: var(--muted); font-size: 2.5rem; }
+    #results-message {
+      color: var(--muted);
+      font-family: 'Space Mono', monospace;
+      font-size: 13px;
+      margin-bottom: 2rem;
+      line-height: 1.7;
+    }
+
+    /* ─── SLIDE: FINAL ─────────────────────────────── */
+    #slide-final {
+      text-align: center;
+      padding: 3rem 2rem;
+      max-width: 600px;
+      margin: 0 auto;
+    }
+    #final-image {
+      width: 100%;
+      max-width: 420px;
+      border-radius: 12px;
+      margin-bottom: 1.5rem;
+      border: 1px solid rgba(96,200,255,0.15);
+    }
+    #final-text {
+      font-family: 'Space Mono', monospace;
+      font-size: 14px;
+      color: var(--muted);
+      line-height: 1.8;
+    }
+
+    /* ─── CONFETTI / PARTICLES ─────────────────────── */
+    #confetti-container {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 999;
+    }
+    .confetti { position: fixed; pointer-events: none; }
+  </style>
+</head>
+<body>
+
+<div id="confetti-container"></div>
+
+<!-- ═══ SLIDE: WORMHOLE ══════════════════════════ -->
+<div id="slide-wormhole" class="slide">
+  <canvas id="starCanvas"></canvas>
+  <canvas id="tunnelCanvas"></canvas>
+  <div id="lensRing"></div>
+  <div id="fade-overlay"></div>
+  <button id="skip-btn">Skip →</button>
+
+  <p id="wormhole-label">hello freakybro! Happy 2 years <3</p>
+  <button id="enterBtn">Press me bro</button>
+
+  <div id="textbox" class="hidden">
+    <h1>Welcome gooch</h1>
+    <p>You made it through after so long! I'm so happy you're here. Press the button below, trust me bro 😜</p>
+    <button id="continue-to-quiz">Continue to quiz →</button>
+  </div>
+</div>
+
+<!-- ═══ SLIDE: QUIZ ══════════════════════════════ -->
+<div id="slide-quiz" class="slide hidden">
+  <div id="quiz-inner">
+    <div class="quiz-card" id="quiz-card">
+      <div class="quiz-header">
+        <span>Q <span id="current-q">1</span> / 7</span>
+        <div class="quiz-progress" id="quiz-progress"></div>
+      </div>
+
+      <div class="quiz-image-wrap" id="quiz-image-wrap">
+        <img id="quiz-image-before" src="" alt="Quiz image" />
+        <img id="quiz-image-after"  src="" alt="Quiz image reveal" />
+      </div>
+
+      <p id="question-text"></p>
+      <div id="options-grid"></div>
+
+      <div id="answer-feedback" class="hidden">
+        <span id="feedback-text"></span>
+      </div>
+
+      <button id="next-question" class="hidden">Next →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE: RESULTS ═══════════════════════════ -->
+<div id="slide-results" class="slide hidden">
+  <h2>Results</h2>
+  <div class="score-display"><span id="score">0</span><span> / 7</span></div>
+  <p id="results-message">That's it for this one! I'm so grateful that we've gotten to spend all this time together. Thanks for being around for me despite all my flaws and imperfections. Our time together has been some of the best of my life, and I wouldn't trade it for anything. I will never run out of gratitute to express for you, and will never run out of hope. I am thankful for all of our memories, experiences, shared laughs, hardships, and experiences. Here's  to many more celebrations of being together. I love you!</p>
+  <button id="continue-to-final">Continue →</button>
+</div>
+
+<!-- ═══ SLIDE: FINAL ═════════════════════════════ -->
+<div id="slide-final" class="slide hidden">
+  <img id="final-image" src="" alt="Final" />
+  <p id="final-text"></p>
+</div>
+
+<script>
+/* ════════════════════════════════════════════════
+   DATA
+════════════════════════════════════════════════ */
+const images = [
+  "https://i.postimg.cc/y8DNv27r/DSC01893.jpg",
+  "https://i.postimg.cc/W3vbp3gt/DSC02007.jpg",
+  "https://i.postimg.cc/fbXRhXtx/DSC02180.jpg",
+  "https://i.postimg.cc/NMkGKcxQ/IMG-1669.jpg",
+  "https://i.postimg.cc/3Nr8pcL3/IMG-1684.jpg",
+  "https://i.postimg.cc/BbhqCByg/IMG-1734.jpg",
+  "https://i.postimg.cc/j28sh49Q/IMG-2024.jpg",
+  "https://i.postimg.cc/jqvdKR5v/IMG-3037.jpg",
+  "https://i.postimg.cc/HW3sHTx6/IMG-3495.png",
+  "https://i.postimg.cc/c4bxgTfH/IMG-3717.jpg",
+  "https://i.postimg.cc/286jSgLf/IMG-3764.jpg",
+  "https://i.postimg.cc/BvWJN6hd/IMG-3836.jpg",
+  "https://i.postimg.cc/SNvS2Vcn/IMG-3886.jpg",
+  "https://i.postimg.cc/BnPqxDCp/IMG-3913.jpg",
+  "https://i.postimg.cc/Rh0mqnFn/IMG-3955.jpg",
+  "https://i.postimg.cc/nrLxMQzj/IMG-4413.jpg",
+  "https://i.postimg.cc/1XYQF5n2/IMG-4472.jpg",
+  "https://i.postimg.cc/2y5Y3B69/IMG-4573.jpg",
+  "https://i.postimg.cc/vHcMs9kJ/IMG-4868.jpg",
+  "https://i.postimg.cc/fTpsTyhj/IMG-4970.jpg",
+  "https://i.postimg.cc/50sdcN3b/IMG-5014.jpg",
+  "https://i.postimg.cc/6QNNnPqs/IMG-5021.jpg",
+  "https://i.postimg.cc/JnpVw4qk/IMG-5105.jpg",
+  "https://i.postimg.cc/rmfX6FJR/IMG-5300.jpg",
+  "https://i.postimg.cc/JnpVw4qX/IMG-8652.jpg",
+  "https://i.postimg.cc/rsz6qXnP/IMG-8867.jpg",
+  "https://i.postimg.cc/J7dVP00J/IMG-8893.jpg"
+];
+
+const quizData = [
+  {
+    beforeImg: "https://i.imgur.com/maQHQJ8.jpeg",
+    afterImg:  "https://i.imgur.com/iIgnVvJ.jpeg",
+    question:  "Which of these was not part of our 98 IQ snack night?",
+    options:   ["Crepe sticks", "KitKats", "Coca-Cola", "Rice crackers"],
+    correct:   3
+  },
+  {
+    beforeImg: "https://i.imgur.com/j4tyVpa.jpeg",
+    afterImg:  "https://i.imgur.com/ToXf7zx.jpeg",
+    question:  "What's the name of the game we played in the Victoria cafe?",
+    options:   ["Aqualin", "Aquatile", "Sealin", "Seatile"],
+    correct:   0
+  },
+  {
+    beforeImg: "https://i.imgur.com/qhAmzEH.jpeg",
+    afterImg:  "https://i.imgur.com/YyB77c2.jpeg",
+    question:  "What game did we play in the Calgary Central Library?",
+    options:   ["Mancala", "Carrom", "Klask", "Pitchnut"],
+    correct:   1
+  },
+  {
+    beforeImg: "https://i.imgur.com/rG8dF28.jpeg",
+    afterImg:  "https://i.imgur.com/1N3ZkfW.jpeg",
+    question:  "What did this doughball get turned into?",
+    options:   ["Pizza", "Garlic knots", "Bread", "Danishes"],
+    correct:   1
+  },
+  {
+    beforeImg: "https://i.imgur.com/GaLWe5T.jpeg",
+    afterImg:  "https://i.imgur.com/dl0XDp4.jpeg",
+    question:  "What mobs did we get from our Minecraft movie snack box?",
+    options:   ["Chicken jockey and enderman", "Chicken jockey and robber zombie", "Chicken jockey and fox", "Chicken jockey and creeper"],
+    correct:   0
+  },
+  {
+    beforeImg: "https://i.imgur.com/5HhqVxV.jpeg",
+    afterImg:  "https://i.imgur.com/ghyrvTn.png",
+    question:  "What was in this chest?",
+    options:   ["Full netherite tool and armor set", "Elytra", "Bucket of axolotl", "Full diamond tool and armor set"],
+    correct:   2
+  },
+  {
+    beforeImg: "https://i.imgur.com/02t1GQa.jpeg",
+    afterImg:  "https://i.imgur.com/yilX9wr.jpeg",
+    question:  "What was the first note on our couple app?",
+    options:   ["Hello bro ❤️", "𝓗𝓮𝓵𝓵𝓸 🤪", "Hi :)", "Hello brotato 💟"],
+    correct:   0
+  }
+];
+
+/* Score-based results messages */
+const scoreMessages = [
+  { min: 0, max: 2, msg: "No :'(" },
+  { min: 3, max: 4, msg: "sus 🤨" },
+  { min: 5, max: 6, msg: "Yaybae, not bad :D" },
+  { min: 7, max: 7, msg: "WOOO I think bro is locked in fr <3 love you smart bae" }
+];
+
+/* ════════════════════════════════════════════════
+   PRELOAD
+════════════════════════════════════════════════ */
+window.addEventListener('load', () => {
+  images.forEach(src => { const i = new Image(); i.src = src; });
+  quizData.forEach(q => {
+    const a = new Image(); a.src = q.beforeImg;
+    const b = new Image(); b.src = q.afterImg;
+  });
+});
+
+/* ════════════════════════════════════════════════
+   WORMHOLE SETUP
+════════════════════════════════════════════════ */
+const scene        = document.getElementById('slide-wormhole');
+const starCanvas   = document.getElementById('starCanvas');
+const tunnelCanvas = document.getElementById('tunnelCanvas');
+const lensRing     = document.getElementById('lensRing');
+const enterBtn     = document.getElementById('enterBtn');
+const textbox      = document.getElementById('textbox');
+const skipBtn      = document.getElementById('skip-btn');
+
+let W, H, CX, CY;
+const starCtx   = starCanvas.getContext('2d');
+const tunnelCtx = tunnelCanvas.getContext('2d');
+
+function resizeCanvases() {
+  W = scene.offsetWidth;
+  H = scene.offsetHeight;
+  CX = W / 2; CY = H / 2;
+  starCanvas.width  = tunnelCanvas.width  = W;
+  starCanvas.height = tunnelCanvas.height = H;
+}
+resizeCanvases();
+window.addEventListener('resize', resizeCanvases);
+
+/* ─── STARS ─────────────────────────────────────── */
+let stars = [];
+function initStars() {
+  stars = [];
+  for (let i = 0; i < 100; i++) {
+    const angle  = Math.random() * Math.PI * 2;
+    const radius = 30 + Math.random() * Math.max(W, H) * 0.8;
+    stars.push({
+      angle, radius,
+      speed:    0.25 + Math.random() * 1.0,
+      size:     0.5  + Math.random() * 1.8,
+      alpha:    0.15 + Math.random() * 0.55,
+      drift:    0,
+      maxDrift: 28   + Math.random() * 12
+    });
+  }
+}
+
+let wormholeActive = false;
+
+function drawStars() {
+  starCtx.clearRect(0, 0, W, H);
+  stars.forEach(s => {
+    s.drift += s.speed * (wormholeActive ? 0.015 : 0.002);
+    if (s.drift > s.maxDrift) s.drift = 0;
+    const r   = s.radius * (1 + s.drift * 0.045);
+    const x   = CX + Math.cos(s.angle) * r;
+    const y   = CY + Math.sin(s.angle) * r;
+    const streakLen = wormholeActive ? s.speed * 9 : 0;
+    const nx  = Math.cos(s.angle);
+    const ny  = Math.sin(s.angle);
+    const alpha = Math.min(1, s.alpha + (wormholeActive ? 0.35 : 0));
+    starCtx.strokeStyle = `rgba(180,220,255,${alpha})`;
+    starCtx.lineWidth   = s.size;
+    starCtx.beginPath();
+    starCtx.moveTo(x, y);
+    starCtx.lineTo(x + nx * streakLen, y + ny * streakLen);
+    starCtx.stroke();
+  });
+}
+
+/* ─── TUNNEL RINGS ──────────────────────────────── */
+let tunnelRings = [];
+function spawnTunnelRing() {
+  tunnelRings.push({ birth: performance.now() });
+}
+function drawTunnel() {
+  tunnelCtx.clearRect(0, 0, W, H);
+  const now = performance.now();
+  tunnelRings = tunnelRings.filter(ring => {
+    const age   = (now - ring.birth) / 1000;
+    const r     = 6 + age * 280;
+    const alpha = Math.max(0, 0.9 - age * 0.38);
+    if (alpha <= 0) return false;
+    const hue = 190 + age * 50;
+    tunnelCtx.beginPath();
+    tunnelCtx.arc(CX, CY, r, 0, Math.PI * 2);
+    tunnelCtx.strokeStyle = `hsla(${hue},85%,68%,${alpha})`;
+    tunnelCtx.lineWidth   = Math.max(0.5, 2.2 - age * 0.6);
+    tunnelCtx.stroke();
+    return true;
+  });
+}
+
+/* ─── LENS RING ─────────────────────────────────── */
+function animateLens(t) {
+  if (!wormholeActive) return;
+  const pulse = 0.88 + 0.12 * Math.sin(t * 0.0035);
+  const glow  = Math.round(45 + 25 * Math.sin(t * 0.0028));
+  lensRing.style.borderColor = `rgba(96,200,255,${0.55 * pulse})`;
+  lensRing.style.boxShadow   =
+    `0 0 ${glow}px rgba(80,180,255,0.4),
+     0 0 ${glow*2}px rgba(80,140,255,0.15),
+     inset 0 0 ${glow*0.5}px rgba(80,180,255,0.12)`;
+  lensRing.style.transform   = `translate(-50%, -50%) scale(${pulse})`;
+}
+
+/* ─── MAIN LOOP ─────────────────────────────────── */
+function loop(t) {
+  drawStars();
+  drawTunnel();
+  animateLens(t);
+  requestAnimationFrame(loop);
+}
+
+/* ════════════════════════════════════════════════
+   WORMHOLE TRIGGER
+════════════════════════════════════════════════ */
+function cameraShake() {
+  const dur   = 700;
+  const start = performance.now();
+  function shake(t) {
+    const p     = Math.min(1, (t - start) / dur);
+    const decay = 1 - p;
+    const mag   = 10 * decay;
+    scene.style.transform = `translate(${(Math.random()-.5)*mag}px,${(Math.random()-.5)*mag}px)`;
+    if (p < 1) requestAnimationFrame(shake);
+    else scene.style.transform = '';
+  }
+  requestAnimationFrame(shake);
+}
+
+function launchImage(index, beatIndex) {
+  const img = document.createElement('img');
+  img.src = images[index % images.length];
+  img.classList.add('flying-img');
+  scene.appendChild(img);
+
+  const turns         = 2.2 + Math.random() * 2.5;
+  const totalAngle    = turns * Math.PI * 2;
+  const maxRadius     = Math.min(W, H) * (0.4 + Math.random() * 0.4);
+  const duration      = 8500 + Math.random() * 2500;
+  const baseScale     = 0.9 + Math.random() * 4.0;
+  const startHue      = Math.random() * 25;
+  const endHue        = 200 + Math.random() * 70;
+  const totalRotation = 360 + Math.random() * 500;
+  const beatOffset    = beatIndex * 0.45;
+  const t0            = performance.now();
+
+  function tick(now) {
+    const p     = Math.min(1, (now - t0) / duration);
+    const eased = 1 - (1 - p) * (1 - p);
+    const r     = eased * maxRadius;
+    const angle = eased * totalAngle + beatOffset;
+    const x     = Math.cos(angle) * r;
+    const y     = Math.sin(angle) * r;
+    const scale = 0.04 + eased * baseScale;
+    const rot   = eased * totalRotation;
+    const opacity = p < 0.12 ? p / 0.12 : p > 0.72 ? 1 - (p - 0.72) / 0.28 : 1;
+    const hue   = startHue + (endHue - startHue) * eased;
+    const sat   = 70 + eased * 50;
+    const bri   = 1.55 - eased * 0.65;
+    const blur  = eased > 0.78 ? (eased - 0.78) * 22 : 0;
+    img.style.transform = `translate(calc(-50% + ${x}px), calc(-50% + ${y}px)) scale(${scale}) rotate(${rot}deg)`;
+    img.style.opacity   = opacity;
+    img.style.filter    = `hue-rotate(${hue - startHue}deg) saturate(${sat}%) brightness(${bri}) blur(${blur}px)`;
+    if (p < 1) requestAnimationFrame(tick);
+    else img.remove();
+  }
+  requestAnimationFrame(tick);
+}
+
+/* Shared end-sequence so skip can reuse it */
+let wormholeEndTimers = [];
+function clearWormholeTimers() {
+  wormholeEndTimers.forEach(id => clearTimeout(id));
+  wormholeEndTimers = [];
+}
+
+function runEndSequence(delay) {
+  const t1 = setTimeout(() => {
+    wormholeActive = false;
+    lensRing.style.transition  = 'border-color 1.5s, box-shadow 1.5s';
+    lensRing.style.borderColor = 'transparent';
+    lensRing.style.boxShadow   = 'none';
+    skipBtn.classList.remove('visible');
+  }, delay);
+
+  const t2 = setTimeout(() => {
+    document.getElementById('fade-overlay').classList.add('fading');
+  }, delay + 400);
+
+  const t3 = setTimeout(() => {
+    textbox.classList.remove('hidden');
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      textbox.style.opacity = '1';
+      textbox.classList.add('visible');
+    }));
+  }, delay + 2000);
+
+  wormholeEndTimers.push(t1, t2, t3);
+}
+
+function startWormhole() {
+  wormholeActive = true;
+  enterBtn.style.opacity       = '0';
+  enterBtn.style.pointerEvents = 'none';
+  document.getElementById('wormhole-label').style.opacity = '0';
+  scene.style.background = 'radial-gradient(ellipse at center, #000d1a 0%, #000 70%)';
+
+  initStars();
+  cameraShake();
+
+  /* Show skip button after 3 seconds */
+  setTimeout(() => skipBtn.classList.add('visible'), 3000);
+
+  const BEAT = 900;
+  let beat = 0;
+  const beatInterval = setInterval(() => {
+    spawnTunnelRing();
+    launchImage(beat, beat);
+    beat++;
+    if (beat >= images.length) clearInterval(beatInterval);
+  }, BEAT);
+
+  const totalDuration = images.length * BEAT + 9500;
+  runEndSequence(totalDuration);
+}
+
+/* Skip: cancel pending timers, fast-forward to end sequence */
+skipBtn.addEventListener('click', () => {
+  clearWormholeTimers();
+  /* Remove any still-flying images immediately */
+  document.querySelectorAll('.flying-img').forEach(el => el.remove());
+  runEndSequence(0);
+});
+
+enterBtn.addEventListener('click', startWormhole);
+
+/* ════════════════════════════════════════════════
+   SLIDE NAVIGATION
+════════════════════════════════════════════════ */
+function switchSlide(name) {
+  document.querySelectorAll('.slide').forEach(s => s.classList.add('hidden'));
+  document.getElementById(`slide-${name}`).classList.remove('hidden');
+  /* Update tab title */
+  const titles = { wormhole: '2 Yr Websus', quiz: '✦ The Quiz', results: '✦ Results', final: '✦ Thank you bro' };
+  document.title = titles[name] || 'Through the Wormhole';
+}
+
+document.getElementById('continue-to-quiz').addEventListener('click', () => {
+  switchSlide('quiz');
+  loadQuestion(false);
+});
+
+document.getElementById('continue-to-final').addEventListener('click', () => {
+  switchSlide('final');
+  loadFinalSlide();
+});
+
+/* ════════════════════════════════════════════════
+   QUIZ
+════════════════════════════════════════════════ */
+let currentQuestion = 0;
+let score           = 0;
+let answered        = false;
+let transitioning   = false;
+
+function buildProgressDots() {
+  const container = document.getElementById('quiz-progress');
+  container.innerHTML = '';
+  quizData.forEach((_, i) => {
+    const dot = document.createElement('div');
+    dot.classList.add('progress-dot');
+    if (i < currentQuestion)  dot.classList.add('done');
+    if (i === currentQuestion) dot.classList.add('active');
+    container.appendChild(dot);
+  });
+}
+
+function loadQuestion(animate) {
+  answered = false;
+  const q    = quizData[currentQuestion];
+  const card = document.getElementById('quiz-card');
+  const wrap = document.getElementById('quiz-image-wrap');
+
+  function populate() {
+    document.getElementById('current-q').textContent    = currentQuestion + 1;
+    document.getElementById('question-text').textContent = q.question;
+    buildProgressDots();
+
+    /* Reset crossfade images - disable transition while updating src */
+    const before = document.getElementById('quiz-image-before');
+    const after = document.getElementById('quiz-image-after');
+    before.style.transition = 'none';
+    after.style.transition = 'none';
+    
+    wrap.classList.remove('revealed');
+    before.src = q.beforeImg;
+    after.src  = q.afterImg;
+    
+    /* Force reflow and re-enable transition */
+    void wrap.offsetHeight;
+    before.style.transition = '';
+    after.style.transition = '';
+
+    const grid = document.getElementById('options-grid');
+    grid.innerHTML = '';
+    q.options.forEach((opt, i) => {
+      const btn = document.createElement('button');
+      btn.classList.add('option-btn');
+      btn.textContent = opt;
+      btn.addEventListener('click', () => selectAnswer(i));
+      grid.appendChild(btn);
+    });
+
+    document.getElementById('answer-feedback').classList.add('hidden');
+    document.getElementById('next-question').classList.add('hidden');
+  }
+
+  if (animate) {
+    transitioning = true;
+    card.classList.add('slide-out-left');
+    card.addEventListener('animationend', function onOut() {
+      card.removeEventListener('animationend', onOut);
+      card.classList.remove('slide-out-left');
+      populate();
+      card.classList.add('slide-in-right');
+      card.addEventListener('animationend', function onIn() {
+        card.removeEventListener('animationend', onIn);
+        card.classList.remove('slide-in-right');
+        transitioning = false;
+      });
+    });
+  } else {
+    populate();
+  }
+}
+
+function selectAnswer(selectedIndex) {
+  if (answered || transitioning) return;
+  answered = true;
+
+  const q        = quizData[currentQuestion];
+  const options  = document.querySelectorAll('.option-btn');
+  const feedback = document.getElementById('answer-feedback');
+  const fbText   = document.getElementById('feedback-text');
+  const nextBtn  = document.getElementById('next-question');
+  const wrap     = document.getElementById('quiz-image-wrap');
+
+  options.forEach(b => b.classList.add('disabled'));
+
+  /* Trigger image crossfade after short pause */
+  setTimeout(() => wrap.classList.add('revealed'), 200);
+
+  if (selectedIndex === q.correct) {
+    options[selectedIndex].classList.add('correct');
+    score++;
+    fbText.textContent         = '✓ Correct!';
+    feedback.style.borderColor = '#0f0';
+    feedback.style.color       = '#6fff9e';
+    createParticleBurst(wrap);
+  } else {
+    options[selectedIndex].classList.add('incorrect');
+    options[q.correct].classList.add('revealed-correct');
+    fbText.innerHTML =
+      `✗ The correct answer is:<br><strong>${q.options[q.correct]}</strong><br>`;
+    feedback.style.borderColor = '#f44';
+    feedback.style.color       = '#ff9090';
+  }
+
+  feedback.classList.remove('hidden');
+  nextBtn.classList.remove('hidden');
+  nextBtn.onclick = nextQuestion;
+}
+
+function nextQuestion() {
+  currentQuestion++;
+  if (currentQuestion < quizData.length) {
+    loadQuestion(true);
+  } else {
+    switchSlide('results');
+    const s = score;
+    document.getElementById('score').textContent = s;
+    const msg = scoreMessages.find(m => s >= m.min && s <= m.max);
+    document.getElementById('results-message').textContent = msg ? msg.msg : '';
+  }
+}
+
+function loadFinalSlide() {
+  document.getElementById('final-image').src        = images[0];
+  document.getElementById('final-text').textContent = "That's it for this one! Here's a little secret: When I first made the birthday website I had no fucking clue what the button was gonna send you to, but I guess now we both know. Kind of goated that we stayed together. Isn't that kind of crazy? That we're together despite how hard online is? I think it shows that we have something special :). I'm so grateful that we've gotten to spend all this time together. Thanks for being around for me despite all my flaws and imperfections. Our time together has been some of the best of my life, and I wouldn't trade it for anything. I will never run out of gratitute to express for you, and will never run out of hope. I am thankful for all of our memories, experiences, shared laughs, hardships, and experiences. Here's  to many more celebrations, Marpole Community Days, Luigi dates, gooch jokes, tv shows, being haters, greed, snacks, coffees, sus tea, and stupid memes together. I love you!";
+}
+
+/* ════════════════════════════════════════════════
+   PARTICLE BURST (replaces generic confetti)
+   Erupts from the center of the image on correct
+════════════════════════════════════════════════ */
+function createParticleBurst(element) {
+  const rect   = element.getBoundingClientRect();
+  const cx     = rect.left + rect.width  / 2;
+  const cy     = rect.top  + rect.height / 2;
+  const colors = ['#60c8ff', '#a87fff', '#ffffff', '#60c8ff', '#a87fff'];
+  const container = document.getElementById('confetti-container');
+
+  for (let i = 0; i < 28; i++) {
+    const piece = document.createElement('div');
+    const color = colors[Math.floor(Math.random() * colors.length)];
+    const size  = 5 + Math.random() * 7;
+    piece.classList.add('confetti');
+    piece.style.cssText = `
+      left:${cx}px; top:${cy}px;
+      width:${size}px; height:${size}px;
+      background:${color};
+      border-radius:50%;
+      box-shadow: 0 0 6px ${color};
+    `;
+
+    const angle = (Math.PI * 2 * i) / 28 + (Math.random() - 0.5) * 0.4;
+    const vel   = 4 + Math.random() * 7;
+    let vx = Math.cos(angle) * vel;
+    let vy = Math.sin(angle) * vel - 3;
+    let px = cx, py = cy, life = 1;
+
+    container.appendChild(piece);
+    const animate = () => {
+      px += vx; py += vy; vy += 0.13; life -= 0.02;
+      piece.style.left    = px + 'px';
+      piece.style.top     = py + 'px';
+      piece.style.opacity = Math.max(0, life);
+      if (life > 0) requestAnimationFrame(animate);
+      else piece.remove();
+    };
+    requestAnimationFrame(animate);
+  }
+}
+
+/* ════════════════════════════════════════════════
+   KICK OFF
+════════════════════════════════════════════════ */
+initStars();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
